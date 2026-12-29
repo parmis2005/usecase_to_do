@@ -1,0 +1,29 @@
+import React, {useEffect, useMemo, useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {Plus, Search, LayoutGrid, Table2, MoreHorizontal, Trash2, CheckCircle2, Circle, Clock3, X} from 'lucide-react';
+import './style.css';
+
+const KEY='usecase-todos-v1';
+const initial=[
+ {id:1,title:'Projektstruktur definieren',description:'Grundlage für das Todo-System schaffen',status:'Todo',priority:'Hoch',assignee:'PS',due:'2026-12-30'},
+ {id:2,title:'Use Cases sammeln',description:'Die wichtigsten Abläufe dokumentieren',status:'In Arbeit',priority:'Mittel',assignee:'PS',due:'2027-01-03'},
+ {id:3,title:'Erste Version testen',description:'Workflow auf Desktop und Mobil prüfen',status:'Erledigt',priority:'Niedrig',assignee:'PS',due:'2027-01-05'}
+];
+const statuses=['Todo','In Arbeit','Erledigt'];
+function App(){
+ const [items,setItems]=useState(()=>JSON.parse(localStorage.getItem(KEY)||'null')||initial);
+ const [view,setView]=useState('board'); const [query,setQuery]=useState(''); const [modal,setModal]=useState(false); const [editing,setEditing]=useState(null);
+ useEffect(()=>localStorage.setItem(KEY,JSON.stringify(items)),[items]);
+ const filtered=useMemo(()=>items.filter(x=>(x.title+' '+x.description+' '+x.assignee).toLowerCase().includes(query.toLowerCase())),[items,query]);
+ const save=(data)=>{setItems(old=>editing?old.map(x=>x.id===editing.id?{...x,...data}:x):[...old,{...data,id:Date.now()}]);setModal(false);setEditing(null)};
+ const remove=id=>setItems(old=>old.filter(x=>x.id!==id));
+ const move=(id,status)=>setItems(old=>old.map(x=>x.id===id?{...x,status}:x));
+ return <div className="app"><header><div className="brand"><div className="logo">✓</div><span>Usecase <b>To Do</b></span></div><div className="save">● Automatisch gespeichert</div><button className="primary" onClick={()=>setModal(true)}><Plus size={18}/> Neues Todo</button></header>
+ <main><div className="crumb">Projects <span>/</span> Usecase To Do</div><div className="titleRow"><div><h1>Usecase To Do</h1><p>Plane deine Use Cases und behalte den Überblick.</p></div><div className="stats"><b>{items.length}</b><small> Elemente</small></div></div>
+ <nav><button className={view==='board'?'active':''} onClick={()=>setView('board')}><LayoutGrid size={18}/> Board</button><button className={view==='table'?'active':''} onClick={()=>setView('table')}><Table2 size={18}/> Tabelle</button></nav>
+ <div className="toolbar"><div className="search"><Search size={18}/><input placeholder="Nach Titel, Beschreibung oder Person filtern" value={query} onChange={e=>setQuery(e.target.value)}/></div><span className="hint">{filtered.length} von {items.length} angezeigt</span></div>
+ {view==='board'?<div className="columns">{statuses.map(s=><section className="column" key={s} onDragOver={e=>e.preventDefault()} onDrop={e=>move(+e.dataTransfer.getData('id'),s)}><div className="colHead"><span className={'dot '+s.replace(' ','-').toLowerCase()}/><h2>{s}</h2><em>{filtered.filter(x=>x.status===s).length}</em><MoreHorizontal size={18}/></div><p className="sub">{s==='Todo'?'Noch nicht gestartet':s==='In Arbeit'?'Aktiv in Bearbeitung':'Abgeschlossen'}</p><div className="cards">{filtered.filter(x=>x.status===s).map(x=><article draggable onDragStart={e=>e.dataTransfer.setData('id',x.id)} key={x.id} onDoubleClick={()=>{setEditing(x);setModal(true)}}><div className="cardTop"><span className={'priority '+x.priority.toLowerCase()}>{x.priority}</span><button onClick={()=>remove(x.id)}><Trash2 size={15}/></button></div><h3>{x.title}</h3><p>{x.description}</p><div className="cardFoot"><span className="avatar">{x.assignee}</span><span>{x.due}</span><button className="edit" onClick={()=>{setEditing(x);setModal(true)}}>Bearbeiten</button></div></article>)}</div><button className="add" onClick={()=>{setEditing({status:s,priority:'Mittel',assignee:'PS',due:''});setModal(true)}}><Plus size={16}/> Hinzufügen</button></section>)}</div>:<table><thead><tr><th>Titel</th><th>Status</th><th>Priorität</th><th>Zuständig</th><th>Fällig am</th><th></th></tr></thead><tbody>{filtered.map(x=><tr key={x.id}><td><b>{x.title}</b><small>{x.description}</small></td><td><select value={x.status} onChange={e=>move(x.id,e.target.value)}><option>Todo</option><option>In Arbeit</option><option>Erledigt</option></select></td><td>{x.priority}</td><td>{x.assignee}</td><td>{x.due||'—'}</td><td><button onClick={()=>remove(x.id)}><Trash2 size={16}/></button></td></tr>)}</tbody></table>}
+ </main>{modal&&<Modal item={editing} close={()=>{setModal(false);setEditing(null)}} save={save}/>}</div>
+}
+function Modal({item,close,save}){const [f,setF]=useState(item||{status:'Todo',priority:'Mittel',assignee:'PS',due:''}); const upd=e=>setF({...f,[e.target.name]:e.target.value}); return <div className="overlay"><div className="modal"><div className="modalHead"><h2>{item?.id?'Todo bearbeiten':'Neues Todo'}</h2><button onClick={close}><X/></button></div><label>Titel<input name="title" autoFocus value={f.title||''} onChange={upd} placeholder="z. B. Login-Use-Case dokumentieren"/></label><label>Beschreibung<textarea name="description" value={f.description||''} onChange={upd} placeholder="Was soll erledigt werden?"/></label><div className="grid"><label>Status<select name="status" value={f.status} onChange={upd}>{statuses.map(x=><option key={x}>{x}</option>)}</select></label><label>Priorität<select name="priority" value={f.priority} onChange={upd}><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label><label>Zuständig<input name="assignee" value={f.assignee||''} onChange={upd}/></label><label>Fällig am<input type="date" name="due" value={f.due||''} onChange={upd}/></label></div><div className="actions"><button onClick={close}>Abbrechen</button><button className="primary" disabled={!f.title?.trim()} onClick={()=>save(f)}>Speichern</button></div></div></div>}
+createRoot(document.getElementById('root')).render(<App/>);
