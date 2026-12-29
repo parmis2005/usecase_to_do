@@ -22,7 +22,7 @@ const normalize = row => ({ ...row, due: row.due ? String(row.due).slice(0, 10) 
 export default async function handler(req, res) {
   try {
     const sql = db();
-    await sql(schema);
+    await sql.query(schema);
     if (req.method === 'GET') {
       const rows = await sql`SELECT id, title, description, status, priority, assignee, due FROM todos ORDER BY created_at ASC`;
       return res.status(200).json(rows.map(normalize));
