@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {Plus,Search,LayoutGrid,Table2,CalendarDays,Trash2,X,Archive,FolderKanban} from 'lucide-react';
+import {Plus,Search,LayoutGrid,Table2,CalendarDays,Trash2,X,Archive,FolderKanban,Sparkles} from 'lucide-react';
 import './style.css';
 const KEY='usecase-todos-v1', PROJECTS='usecase-projects-v1', statuses=['Todo','In Arbeit','Erledigt'];
 const initial=[{id:1,title:'Projektstruktur definieren',description:'Grundlage für das Todo-System schaffen',status:'Todo',priority:'Hoch',assignee:'P',due:'2026-12-30'},{id:2,title:'Use Cases sammeln',description:'Die wichtigsten Abläufe dokumentieren',status:'In Arbeit',priority:'Mittel',assignee:'P',due:'2027-01-03'},{id:3,title:'Erste Version testen',description:'Workflow auf Desktop und Mobil prüfen',status:'Erledigt',priority:'Niedrig',assignee:'P',due:'2027-01-05'}];
