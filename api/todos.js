@@ -8,6 +8,8 @@ const schema = `CREATE TABLE IF NOT EXISTS todos (
   priority TEXT NOT NULL DEFAULT 'Mittel',
   assignee TEXT DEFAULT 'PS',
   due DATE,
+  project TEXT NOT NULL DEFAULT 'Hauptprojekt',
+  archived BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 )`;
@@ -24,18 +26,18 @@ export default async function handler(req, res) {
     const sql = db();
     await sql.query(schema);
     if (req.method === 'GET') {
-      const rows = await sql`SELECT id, title, description, status, priority, assignee, due FROM todos ORDER BY created_at ASC`;
+      const rows = await sql`SELECT id, title, description, status, priority, assignee, due, project, archived FROM todos ORDER BY created_at ASC`;
       return res.status(200).json(rows.map(normalize));
     }
     if (req.method === 'POST') {
-      const { title, description = '', status = 'Todo', priority = 'Mittel', assignee = 'PS', due = '' } = req.body || {};
+      const { title, description = '', status = 'Todo', priority = 'Mittel', assignee = 'P', due = '', project = 'Hauptprojekt', archived = false } = req.body || {};
       if (!title?.trim()) return res.status(400).json({ error: 'Titel ist erforderlich.' });
-      const [row] = await sql`INSERT INTO todos (title, description, status, priority, assignee, due) VALUES (${title.trim()}, ${description}, ${status}, ${priority}, ${assignee}, ${due || null}) RETURNING id, title, description, status, priority, assignee, due`;
+      const [row] = await sql`INSERT INTO todos (title, description, status, priority, assignee, due, project, archived) VALUES (${title.trim()}, ${description}, ${status}, ${priority}, ${assignee}, ${due || null}, ${project}, ${archived}) RETURNING id, title, description, status, priority, assignee, due, project, archived`;
       return res.status(201).json(normalize(row));
     }
     if (req.method === 'PUT') {
-      const { id, title, description = '', status, priority, assignee, due = '' } = req.body || {};
-      const [row] = await sql`UPDATE todos SET title=${title.trim()}, description=${description}, status=${status}, priority=${priority}, assignee=${assignee}, due=${due || null}, updated_at=NOW() WHERE id=${id} RETURNING id, title, description, status, priority, assignee, due`;
+      const { id, title, description = '', status, priority, assignee, due = '', project = 'Hauptprojekt', archived = false } = req.body || {};
+      const [row] = await sql`UPDATE todos SET title=${title.trim()}, description=${description}, status=${status}, priority=${priority}, assignee=${assignee}, due=${due || null}, project=${project}, archived=${archived}, updated_at=NOW() WHERE id=${id} RETURNING id, title, description, status, priority, assignee, due, project, archived`;
       return row ? res.status(200).json(normalize(row)) : res.status(404).json({ error: 'Todo nicht gefunden.' });
     }
     if (req.method === 'DELETE') {
