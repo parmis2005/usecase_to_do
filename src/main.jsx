@@ -5,9 +5,9 @@ import './style.css';
 
 const KEY='usecase-todos-v1';
 const initial=[
- {id:1,title:'Projektstruktur definieren',description:'Grundlage für das Todo-System schaffen',status:'Todo',priority:'Hoch',assignee:'PS',due:'2026-12-30'},
- {id:2,title:'Use Cases sammeln',description:'Die wichtigsten Abläufe dokumentieren',status:'In Arbeit',priority:'Mittel',assignee:'PS',due:'2027-01-03'},
- {id:3,title:'Erste Version testen',description:'Workflow auf Desktop und Mobil prüfen',status:'Erledigt',priority:'Niedrig',assignee:'PS',due:'2027-01-05'}
+ {id:1,title:'Projektstruktur definieren',description:'Grundlage für das Todo-System schaffen',status:'Todo',priority:'Hoch',assignee:'P',due:'2026-12-30'},
+ {id:2,title:'Use Cases sammeln',description:'Die wichtigsten Abläufe dokumentieren',status:'In Arbeit',priority:'Mittel',assignee:'P',due:'2027-01-03'},
+ {id:3,title:'Erste Version testen',description:'Workflow auf Desktop und Mobil prüfen',status:'Erledigt',priority:'Niedrig',assignee:'P',due:'2027-01-05'}
 ];
 const statuses=['Todo','In Arbeit','Erledigt'];
 function App(){
@@ -15,6 +15,7 @@ function App(){
  const [view,setView]=useState('board'); const [query,setQuery]=useState(''); const [modal,setModal]=useState(false); const [editing,setEditing]=useState(null); const [cloud,setCloud]=useState(false);
  useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(items))},[items]);
  useEffect(()=>{fetch('/api/todos').then(r=>{if(!r.ok) throw new Error(); return r.json()}).then(data=>{setItems(data);setCloud(true)}).catch(()=>setCloud(false))},[]);
+ useEffect(()=>setItems(old=>{const next=old.map(x=>x.assignee==='PS'?{...x,assignee:'P'}:x);return next.some((x,i)=>x.assignee!==old[i].assignee)?next:old}),[items]);
  const filtered=useMemo(()=>items.filter(x=>(x.title+' '+x.description+' '+x.assignee).toLowerCase().includes(query.toLowerCase())),[items,query]);
  const save=async(data)=>{const isEditing=Boolean(editing?.id);const optimistic={...data,id:editing?.id||Date.now()};setItems(old=>isEditing?old.map(x=>String(x.id)===String(editing.id)?optimistic:x):[...old,optimistic]);setModal(false);setEditing(null);try{const r=await fetch('/api/todos',{method:isEditing?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(isEditing?optimistic:data)});if(!r.ok) throw new Error();const saved=await r.json();setItems(old=>old.map(x=>String(x.id)===String(optimistic.id)?{...saved}:x));setCloud(true)}catch{setCloud(false)}};
  const remove=async id=>{setItems(old=>old.filter(x=>String(x.id)!==String(id)));try{const r=await fetch('/api/todos?id='+id,{method:'DELETE'});if(!r.ok) throw new Error();setCloud(true)}catch{setCloud(false)}};
