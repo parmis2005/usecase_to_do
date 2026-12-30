@@ -25,6 +25,8 @@ export default async function handler(req, res) {
   try {
     const sql = db();
     await sql.query(schema);
+    await sql.query(`ALTER TABLE todos ADD COLUMN IF NOT EXISTS project TEXT NOT NULL DEFAULT 'Hauptprojekt'`);
+    await sql.query(`ALTER TABLE todos ADD COLUMN IF NOT EXISTS archived BOOLEAN NOT NULL DEFAULT FALSE`);
     if (req.method === 'GET') {
       const rows = await sql`SELECT id, title, description, status, priority, assignee, due, project, archived FROM todos ORDER BY created_at ASC`;
       return res.status(200).json(rows.map(normalize));
